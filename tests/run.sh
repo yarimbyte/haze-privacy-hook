@@ -1,5 +1,7 @@
 #!/bin/sh
 # shellcheck disable=SC2016,SC2088,SC2317,SC2329
+# git reads GIT_EDITOR as a shell command, so the quotes in it are meant.
+# shellcheck disable=SC2089,SC2090
 # Tests of install.sh and the hooks, through real commits in throw-away repositories:
 #   sh tests/run.sh           every part, at the same time
 #   sh tests/run.sh <part>    one part: install, settings, denylist, files, message, merge, rules
