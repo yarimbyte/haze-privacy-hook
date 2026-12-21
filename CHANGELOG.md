@@ -2,6 +2,15 @@
 
 Versions follow semantic versioning. The version is in `VERSION` and in the git tag (`v0.1.0`).
 
+## Unreleased
+
+## 0.1.1
+
+The scan is unchanged.
+
+- README and installation guide, in English and Turkish.
+- Changes go through `develop`; a release makes its tag and GitHub release by itself.
+
 ## 0.1.0
 
 First version.
