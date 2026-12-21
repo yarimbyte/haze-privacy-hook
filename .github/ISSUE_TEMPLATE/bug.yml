@@ -1,0 +1,34 @@
+name: Bug
+description: Something does not work as the README says
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Never paste a real personal value; rebuild the case with a fictional one. English and Turkish are both fine.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      description: The commands, the line you committed and the hook's output, with fictional values.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [macOS, Linux, Windows (Git for Windows)]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of "sh ~/haze-privacy-hook/install.sh --version"
+    validations:
+      required: true

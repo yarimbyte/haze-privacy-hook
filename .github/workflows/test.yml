@@ -1,7 +1,7 @@
 name: test
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 permissions:
   contents: read
@@ -37,4 +37,4 @@ jobs:
           sh hooks/pre-commit --stdin < ../package.diff
       - name: Lint
         if: matrix.awk == 'gawk'
-        run: shellcheck -x -S warning install.sh tests/run.sh hooks/pre-commit hooks/pre-merge-commit hooks/commit-msg
+        run: shellcheck -x -S warning install.sh tests/run.sh hooks/pre-commit hooks/pre-merge-commit hooks/commit-msg .github/scripts/release-notes.sh
