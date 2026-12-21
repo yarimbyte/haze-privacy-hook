@@ -1,0 +1,71 @@
+# haze-privacy-hook
+
+[English](../README.md)
+
+İçinde kişisel veri olan commit'i durduran git hook'ları: adınız, bir müşteriniz, adresiniz, bir kimlik numarası.
+
+Sır tarayıcıları şifre ve anahtar arar. Test dosyasındaki bir adın müşteriniz olduğunu bilemezler. Siz bilirsiniz: bu
+değerleri bilgisayarınızda kalan bir listeye yazarsınız, hook'lar her commit'i bu listeyle karşılaştırır.
+
+```text
+$ git commit -m "Add config"
+privacy: STOP config.txt:1: denylist line 1: v*** (9 chars)
+privacy: warning config.txt:2: private network address 192.168.*.*
+privacy: 1 denylist entr(ies) loaded
+
+Commit stopped: 1 finding(s) on 1 line(s) or file name(s).
+```
+
+Yalnızca `sh` ve `awk` ile yazıldı: git dışında bir şey kurmanız gerekmez, internete bağlanmaz. macOS, Linux ve
+Windows'ta (Git for Windows) çalışır.
+
+## Hızlı başlangıç
+
+```sh
+git clone https://github.com/yarimbyte/haze-privacy-hook.git ~/haze-privacy-hook
+mkdir -p ~/.config/haze-privacy-hook
+echo "Voldemort" >> ~/.config/haze-privacy-hook/denylist.txt
+cd repo-klasorunuz
+sh ~/haze-privacy-hook/install.sh
+```
+
+Ayarlar, güncelleme, kaldırma ve Husky ile kullanım: [kurulum rehberi](INSTALL.tr.md).
+
+## Neye bakar
+
+Commit'in eklediği satırlara, yeni ve adı değişen dosyaların adlarına, commit mesajına ve ikili dosyaların içindeki
+metne bakar.
+
+| Bulgu | Sonuç |
+|---|---|
+| Yasak listenizdeki bir değer, tam kelime olarak | Durdurur |
+| Satırda numaranın türü de geçiyorsa, kontrol haneleri tutan VKN ya da TCKN | Durdurur |
+| Tailscale makine adı (`*.ts.net`) | Durdurur |
+| Özel ağ ya da Tailscale IPv4 adresi | Uyarır |
+| Gerçek bir cihazın MAC adresi | Uyarır |
+| `example.com` gibi örnek alan adları dışındaki e-posta adresi | Uyarır |
+| İkili dosya | Uyarır; içinde yalnızca commit'i durduran değerler aranır |
+
+- Büyük küçük harf fark etmez, Türkçe harfler sade halleriyle eşleşir: `ÇINAR` ile `cinar` aynıdır.
+- Bulunan değer maskelenir, tamamı terminale ya da loga düşmez.
+- Merge'de dosyalardaki bulgular yalnızca uyarıdır: o satırlara kendi commit'lerinde bakılmıştır.
+- Bir satıra izin vermek için o satıra `privacy-allow` yazın.
+
+## Ne yapmaz
+
+Hataya karşı bir güvenlik ağıdır, engel değildir. `git commit --no-verify` taramayı atlar, kurulumdan önceki commit'lere
+bakılmaz, `git rebase` ve `git cherry-pick` taranmamış satır getirebilir. Şifre ve anahtar aramaz, yanında bir sır
+tarayıcısı kullanın. Tam liste [SECURITY.md](../SECURITY.md) dosyasındadır (İngilizce).
+
+## Belgeler
+
+| | Türkçe | English |
+|---|---|---|
+| Tanıtım | [docs/README.tr.md](README.tr.md) | [README.md](../README.md) |
+| Kurulum | [docs/INSTALL.tr.md](INSTALL.tr.md) | [docs/INSTALL.md](INSTALL.md) |
+
+[CONTRIBUTING.md](../CONTRIBUTING.md), [SECURITY.md](../SECURITY.md) ve [CHANGELOG.md](../CHANGELOG.md) İngilizcedir.
+
+## Lisans
+
+[Apache License 2.0](../LICENSE)

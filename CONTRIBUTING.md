@@ -9,4 +9,5 @@
   TCKN `10000000146`. A test value that would trip the scan is built at run time, so the file itself passes.
   CI scans the whole package with its own rules.
 - Install the hook in your clone first: `sh install.sh`.
+- `README.md` and `docs/INSTALL.md` have Turkish versions in `docs/`; change both languages together.
 - Contributions are accepted under the Apache License 2.0, as in `LICENSE`.
