@@ -56,6 +56,7 @@ function deny_hit(f, v,    off, p, vl, b, a) {
     }
     return 0
 }
+# 1 when the bytes are valid UTF-8. A denylist in another encoding would load and then match nothing.
 function utf8_ok(s,    i, n, c, k, need) {
     n = length(s); i = 1
     while (i <= n) {
@@ -70,6 +71,8 @@ function utf8_ok(s,    i, n, c, k, need) {
     }
     return 1
 }
+# The check digit of a Turkish tax number (VKN, 10 digits). One in ten random numbers passes it, which is why
+# stop_rules() also asks for a keyword on the line.
 function vkn_ok(d,    i, t, sum) {
     sum = 0
     for (i = 1; i <= 9; i++) {
@@ -78,6 +81,7 @@ function vkn_ok(d,    i, t, sum) {
     }
     return (10 - sum % 10) % 10 == substr(d, 10, 1) + 0
 }
+# The two check digits of a Turkish identity number (TCKN, 11 digits, never starting with 0).
 function tckn_ok(d,    i, odd, even, all) {
     if (substr(d, 1, 1) == "0") return 0
     odd = 0; even = 0; all = 0
@@ -87,6 +91,7 @@ function tckn_ok(d,    i, odd, even, all) {
     for (i = 1; i <= 10; i++) all += substr(d, i, 1)
     return all % 10 == substr(d, 11, 1) + 0
 }
+# An IPv4 address as one number, so that a range is a division.
 function ip_num(ip,    o) {
     split(ip, o, ".")
     return ((o[1] * 256 + o[2]) * 256 + o[3]) * 256 + o[4]
@@ -100,6 +105,7 @@ function read_net(v,    p, o, i) {
     netsize = 2 ^ (32 - p[2]); netbase = int(ip_num(p[1]) / netsize)
     return 1
 }
+# What kind of address this is when it says something about a network; empty for every other address.
 function ip_kind(ip,    o) {
     split(ip, o, ".")
     if (o[1] > 255 || o[2] > 255 || o[3] > 255 || o[4] > 255) return ""
@@ -170,14 +176,18 @@ function stop_rules(f, once,    s, i, h, d, nn, parts) {
         }
     }
 }
+# A finding that stops. In binary content the same one is printed once per file.
 function report(once, key, what) {
     if (once == "") { finding("stop", what); return }
     if (key == "") key = what
     if (key in seen) return
     seen[key] = 1; finding("stop", what " " once)
 }
+# Every rule on one line of text: first what stops, then what only warns. Each loop cuts off what it has read,
+# so a second value on the same line is found too.
 function check(text,    f, s, h, before, ip, o, kind, m) {
     f = fold(text)
+    # The way out for a line that has to stay as it is.
     if (index(f, "privacy-allow")) return
     stop_rules(f, "")
     s = f

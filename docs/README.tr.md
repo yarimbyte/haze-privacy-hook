@@ -7,14 +7,7 @@
 Sır tarayıcıları şifre ve anahtar arar. Test dosyasındaki bir adın müşteriniz olduğunu bilemezler. Siz bilirsiniz: bu
 değerleri bilgisayarınızda kalan bir listeye yazarsınız, hook'lar her commit'i bu listeyle karşılaştırır.
 
-```text
-$ git commit -m "Add config"
-privacy: STOP config.txt:1: denylist line 1: v*** (9 chars)
-privacy: warning config.txt:2: private network address 192.168.*.*
-privacy: 1 denylist entr(ies) loaded
-
-Commit stopped: 1 finding(s) on 1 line(s) or file name(s).
-```
+![Terminal: içinde Voldemort adı geçen commit duruyor, ad değiştirilince geçiyor](images/stopped-commit.png)
 
 Yalnızca `sh` ve `awk` ile yazıldı: git dışında bir şey kurmanız gerekmez, internete bağlanmaz. macOS, Linux ve
 Windows'ta (Git for Windows) çalışır.
