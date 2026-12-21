@@ -9,7 +9,8 @@
 `main` is what people install, so it only takes `develop`, at a release. Nobody pushes to either branch directly.
 
 A release: a pull request to `develop` sets `VERSION` and turns "Unreleased" in `CHANGELOG.md` into that version, then
-a pull request takes `develop` into `main` with a merge commit, and the tag `v<version>` goes on that commit.
+a pull request takes `develop` into `main` with a merge commit. The tag `v<version>` and the GitHub release are made
+from that commit automatically.
 
 ## Rules
 
