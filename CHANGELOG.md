@@ -4,6 +4,13 @@ Versions follow semantic versioning. The version is in `VERSION` and in the git 
 
 ## Unreleased
 
+## 0.1.2
+
+The scan is unchanged.
+
+- The README shows a stopped commit as a picture.
+- Comments in the code say why each rule is there.
+
 ## 0.1.1
 
 The scan is unchanged.
