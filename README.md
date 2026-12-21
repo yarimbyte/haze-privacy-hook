@@ -9,14 +9,7 @@ Git hooks that stop a commit when it holds personal data: your name, a customer,
 Secret scanners look for passwords and keys. They do not know that a name in a test file is your customer. You do, so
 you write such values into a list that stays on your computer, and the hooks check every commit against it.
 
-```text
-$ git commit -m "Add config"
-privacy: STOP config.txt:1: denylist line 1: v*** (9 chars)
-privacy: warning config.txt:2: private network address 192.168.*.*
-privacy: 1 denylist entr(ies) loaded
-
-Commit stopped: 1 finding(s) on 1 line(s) or file name(s).
-```
+![A terminal: a commit with the name Voldemort is stopped, and it goes through after the name is replaced](docs/images/stopped-commit.png)
 
 It is plain `sh` and `awk`: nothing to install besides git, no network connection. It runs on macOS, Linux and Windows
 (Git for Windows).
