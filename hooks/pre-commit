@@ -1,0 +1,47 @@
+#!/bin/sh
+# Privacy scan of what a commit adds. POSIX sh, git and awk only: runs on macOS, Linux and in Git for
+# Windows' sh. The rules are in privacy-scan.awk, shared with pre-merge-commit and commit-msg.
+#
+# Scans every added line, the name of every added or renamed file (a name that hits is shown masked
+# everywhere) and the staged bytes of binary files: the stop rules only, on printable runs (every byte
+# below 0x20 except TAB, and 0x7F, ends a run, as in strings(1)), with denylist entries of 5+ characters
+# only, also with NUL bytes dropped for UTF-16 text; every added or modified binary file also warns.
+#
+# Stops the commit:
+#   - a value from the local denylist (one per line, '#' comments; never in git), as a whole word:
+#     without case, Turkish letters folded (I/i/ı/İ, ş/s, ğ/g, ü/u, ö/o, ç/c, combining marks dropped);
+#     non-ASCII quotes, dashes and spaces (’ “ ” NBSP ...) end a word like ASCII punctuation.
+#     Shown masked with its line number in the denylist, never in full.
+#   - a *.ts.net host name (Tailscale), except example.ts.net and *.example.ts.net.
+#   - a 10-digit VKN or 11-digit TCKN (Turkish tax and identity numbers) whose check digits hold, on a line
+#     that names one (vkn, tckn, vergi, kimlik, tc no, tax id, tin). A fictional series passes:
+#     VKN d00000000c (1000000000, 2000000002, ...), TCKN d0000000xyz (10000000146).
+# Warns only: a private IPv4 address (10/8, 172.16/12, 192.168/16) and a Tailscale CGNAT address
+#   (100.64.0.0/10) outside privacyhook.testNetwork; a MAC address that is not locally administered;
+#   an email address outside example.com/.org/.net, *.example, *.test, *.invalid, *.localhost, other
+#   than noreply@ / no-reply@ service addresses and users.noreply.github.com (shown masked).
+# While a merge is committed (MERGE_HEAD exists) every finding is a warning: the merged lines already
+# passed this hook on their own commits. A merge without conflicts runs pre-merge-commit instead (same
+# scan, always as a merge).
+# A line containing privacy-allow is skipped.
+#
+# `pre-commit --stdin` scans a unified diff from stdin instead of the staged changes (an audit of a
+# whole tree: git -c core.quotepath=off diff <empty-tree> HEAD | sh hooks/pre-commit --stdin).
+
+unset CDPATH
+hook_dir=$(cd "$(dirname "$0")" && pwd) || exit 1
+# shellcheck source=hooks/privacy-common.sh
+. "$hook_dir/privacy-common.sh"
+
+if [ "${1:-}" = "--stdin" ]; then
+    privacy_scan diff 0 0
+    exit
+fi
+
+merge=0
+git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1 && merge=1
+# The git directory a clean merge runs in, set by the installed pre-merge-commit for the hook it calls next:
+# many of those, git's sample too, run pre-commit, and MERGE_HEAD does not exist yet. A commit such a hook
+# makes in another repository is an ordinary one.
+if [ -n "${PRIVACY_HOOK_MERGE:-}" ] && [ "$PRIVACY_HOOK_MERGE" = "$(git rev-parse --absolute-git-dir)" ]; then merge=1; fi
+privacy_scan_staged "$merge"

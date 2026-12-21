@@ -1,0 +1,10 @@
+#!/bin/sh
+# Privacy scan of a merge that commits without conflicts: git runs this hook instead of pre-commit there,
+# before MERGE_HEAD is written. Same scan as pre-commit, always as a merge: every finding is a warning, the
+# merged lines already passed the scan on their own commits.
+
+unset CDPATH
+hook_dir=$(cd "$(dirname "$0")" && pwd) || exit 1
+# shellcheck source=hooks/privacy-common.sh
+. "$hook_dir/privacy-common.sh"
+privacy_scan_staged 1

@@ -1,0 +1,37 @@
+#!/bin/sh
+# Privacy scan of the commit message: the rules of pre-commit
+# (privacy-scan.awk) on every line that stays in the commit. Comment lines are skipped only when git
+# strips them (its editor template, or commit.cleanup), and the diff below the scissors line of a verbose
+# commit is skipped. While a merge is committed only the "# Conflicts:" block git generated warns; every
+# other line stops, the default "Merge branch '...'" subject too (branch names are never scanned).
+
+unset CDPATH
+hook_dir=$(cd "$(dirname "$0")" && pwd) || exit 1
+# shellcheck source=hooks/privacy-common.sh
+. "$hook_dir/privacy-common.sh"
+
+if [ ! -f "${1:-}" ]; then
+    echo "privacy: commit message file not found; commit stopped." >&2
+    exit 1
+fi
+
+merge=0
+git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1 && merge=1
+
+# git runs commit-msg with GIT_EDITOR=: when no editor was opened (-m, -F, --no-edit).
+editor=1
+[ "${GIT_EDITOR:-}" = ":" ] && editor=0
+# core.commentString/commentChar: unset means '#'; "auto" picks a character per message, so it is unknown
+# here and comment lines are scanned.
+comment=$(git config core.commentString 2>/dev/null || git config core.commentChar 2>/dev/null) || comment="#"
+[ "$comment" = "auto" ] && comment=""
+cleanup=$(git config commit.cleanup 2>/dev/null) || cleanup=default
+strip=0
+case "$cleanup" in
+    strip) strip=1 ;;
+    default) [ "$editor" = 1 ] && strip=1 ;;
+esac
+
+PRIVACY_COMMENT=$comment PRIVACY_EDITOR=$editor PRIVACY_STRIP=$strip
+export PRIVACY_COMMENT PRIVACY_EDITOR PRIVACY_STRIP
+privacy_scan msg "$merge" 0 < "$1"

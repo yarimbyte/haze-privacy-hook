@@ -1,0 +1,40 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, awk: mawk }
+          - { os: ubuntu-latest, awk: gawk }
+          - { os: macos-latest, awk: system }
+          - { os: windows-latest, awk: system }
+    name: ${{ matrix.os }} (${{ matrix.awk }} awk)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Choose awk
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy ${{ matrix.awk }}
+          sudo update-alternatives --set awk "/usr/bin/${{ matrix.awk }}"
+      - run: sh tests/run.sh
+      - name: The package passes its own scan
+        run: |
+          git -c core.quotepath=off diff "$(git hash-object -t tree /dev/null)" HEAD > ../package.diff
+          sh hooks/pre-commit --stdin < ../package.diff
+      - name: Lint
+        if: matrix.awk == 'gawk'
+        run: shellcheck -x -S warning install.sh tests/run.sh hooks/pre-commit hooks/pre-merge-commit hooks/commit-msg
