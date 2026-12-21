@@ -17,6 +17,7 @@ root=$(cd "$root" && pwd -P)
 trap 'chmod -R u+rwx "$root" 2>/dev/null; rm -rf "$root"' EXIT
 trap 'exit 1' INT TERM
 
+# Without a part this file starts itself once for each part; each run has its own folder and settings.
 if [ $# -eq 0 ]; then
     for p in $parts; do
         (sh "$pkg/tests/run.sh" "$p" > "$root/$p.log" 2>&1; echo $? > "$root/$p.exit") &
@@ -33,8 +34,10 @@ if [ $# -eq 0 ]; then
 fi
 case " $parts " in *" $1 "*) part=$1 ;; *) echo "parts: $parts" >&2; exit 2 ;; esac
 
+# When the tests run from a git hook, git's own variables point at that repository.
 for v in $(env | sed -n 's/^\(GIT_[A-Z0-9_]*\)=.*/\1/p'); do unset "$v"; done
 unset XDG_CONFIG_HOME
+# The user's git settings and denylist must neither change the results nor be touched.
 HOME="$root/home"; mkdir -p "$HOME"
 GIT_CONFIG_NOSYSTEM=1; GIT_CONFIG_GLOBAL="$HOME/.gitconfig"
 export HOME GIT_CONFIG_NOSYSTEM GIT_CONFIG_GLOBAL
@@ -48,6 +51,7 @@ passed=0; failed=0; skipped=0; n=0; out=""; code=0
 ok() { passed=$((passed + 1)); echo "ok   $1"; }
 fail() { failed=$((failed + 1)); echo "FAIL $1"; printf 'exit %s: %s\n' "$code" "$out" | sed 's/^/     /'; }
 skip() { skipped=$((skipped + 1)); echo "skip $1"; }
+# Keeps the output and the exit code of a command for the checks below.
 run() { out=$("$@" 2>&1); code=$?; }
 has() { printf '%s\n' "$out" | grep -qE -- "$1"; }
 
@@ -75,6 +79,7 @@ add() {
     try -m "${3:-case $n}"
 }
 deny() { printf '%b' "$1" > "$denylist"; }
+# The text as UTF-16, written as printf %b escapes.
 utf16() { printf '%s' "$1" | sed 's/./&\\0000/g'; }
 
 # Check digits computed here, independently of the hook's awk.
@@ -100,8 +105,10 @@ tckn() {
     d10=$((((odd * 7 - even) % 10 + 10) % 10))
     echo "$1$d10$(((odd + even + d10) % 10))"
 }
+# The same number with a wrong last digit.
 wrong() { l=${#1}; echo "$(printf '%s' "$1" | cut -c "1-$((l - 1))")$((($(digit "$1" "$l") + 1) % 10))"; }
 
+# Put together from pieces, so that the scan does not stop the commit of this file.
 vkn=$(vkn 987654321); tckn=$(tckn 987654321)
 tailnet="box.fictional-tailnet.ts"".net"
 private="10.1"".2.3"; net="192.168"".50.0"; lan="192.168"".50.7"; lan2="192.168"".51.7"; cgnat="100.1""00.1.2"
@@ -109,6 +116,7 @@ mac="0c-00-""00-00-00-01"
 mail="ali""@fictional-mail.com"
 denylist="$HOME/.config/haze-privacy-hook/denylist.txt"
 mkdir -p "$(dirname "$denylist")"
+# The denylist most tests use: a byte order mark, CRLF, Turkish letters, spaces around an entry, a short entry.
 denytext='\0357\0273\0277# comment\r\nTuğrul Çınar\r\n  Örnek İşçi Sokağı  \r\nab\r\n'
 
 repo="$root/repo with space"; new_repo "$repo"; cd "$repo" || exit 1
@@ -125,6 +133,7 @@ printf '#!/bin/sh\necho "own pre-commit $0 $#"\nexit ${OWN_EXIT:-0}\n' > "$h/pre
 printf '#!/bin/sh\necho "own commit-msg $(cat "$1")"\n' > "$h/commit-msg"
 printf '#!/bin/sh\necho "own pre-push"\n' > "$h/pre-push"
 chmod +x "$h/pre-commit" "$h/commit-msg" "$h/pre-push"
+# Checksums of every hook, to prove later that uninstall puts back exactly this.
 find "$h" -type f -exec cksum {} \; | sort > "$root/before"
 install
 is 'install: succeeds' [ "$code" -eq 0 ]
@@ -173,6 +182,7 @@ stops 'install: a foreign privacy-hook folder is left alone' 'is not ours'
 rm -rf "$h/privacy-hook"
 is 'install: the refused run left no hook behind' [ ! -e "$h/pre-commit" ]
 
+# Hook folders outside the git directory are refused.
 shared="$root/shared"; mkdir "$shared"; git config core.hooksPath "$shared"; install
 stops 'install: a shared core.hooksPath is refused' 'Nothing was changed'
 is 'install: the shared folder stays empty' [ -z "$(ls -A "$shared")" ]
@@ -253,6 +263,7 @@ git config --unset core.hooksPath; install; add "host $tailnet"
 stops 'install: works in a worktree of a bare repository' 'STOP .*Tailscale host name'
 cd "$repo" || exit 1
 
+# Hooks, folders and shells that are set up in unusual ways.
 printf '#!/bin/sh\necho own\n' > "$h/pre-commit"; chmod -x "$h/pre-commit"
 if [ ! -x "$h/pre-commit" ]; then install; shows 'install: a hook that is not executable is not said to run' 'not executable'; install --uninstall
 else skip 'install: a hook that is not executable (this system has no such bit)'; fi
