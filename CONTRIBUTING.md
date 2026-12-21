@@ -1,5 +1,18 @@
 # Contributing
 
+## How a change gets in
+
+1. Open an issue first, unless the change is small. A security problem goes through [SECURITY.md](SECURITY.md).
+2. Branch from `develop`: `feature/<name>`, `fix/<name>` or `chore/<name>`.
+3. Open a pull request against `develop`. It is merged as one commit when the tests pass on every system.
+
+`main` is what people install, so it only takes `develop`, at a release. Nobody pushes to either branch directly.
+
+A release: a pull request to `develop` sets `VERSION` and turns "Unreleased" in `CHANGELOG.md` into that version, then
+a pull request takes `develop` into `main` with a merge commit, and the tag `v<version>` goes on that commit.
+
+## Rules
+
 - The code is POSIX `sh` and `awk`, with no other dependency. It has to run on macOS, Linux and Git for Windows.
 - A new kind of finding goes into `hooks/privacy-scan.awk` and nowhere else: `stop_rules()` for what stops a
   commit, `check()` for what only warns.

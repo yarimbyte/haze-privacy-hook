@@ -2,6 +2,10 @@
 
 Versions follow semantic versioning. The version is in `VERSION` and in the git tag (`v0.1.0`).
 
+## Unreleased
+
+Nothing yet.
+
 ## 0.1.0
 
 First version.
