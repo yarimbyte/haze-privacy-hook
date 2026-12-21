@@ -31,6 +31,38 @@ sh ~/haze-privacy-hook/install.sh
 
 Ayarlar, güncelleme, kaldırma ve Husky ile kullanım: [kurulum rehberi](INSTALL.tr.md).
 
+## Yasak listesi örnekleri
+
+Her satıra bir değer, `~/.config/haze-privacy-hook/denylist.txt` dosyasında:
+
+```text
+# Kişiler
+Voldemort
+Tom Riddle
+
+# Bir müşteri ve alan adı
+Borgin and Burkes
+borgin.example
+
+# Kimsenin duymaması gereken bir proje
+project-horcrux
+
+# Adres ve telefon, genelde yazdığınız biçimde
+13B Knockturn Alley
++44 20 7946 0958
+```
+
+Bu listeyle:
+
+| Commit'te geçen | Sonuç |
+|---|---|
+| `VOLDEMORT`, `Voldemort'un` | Durur: büyük küçük harf ve kesme işaretinden sonraki ek fark etmez |
+| `tom@borgin.example` | Durur: alan adı listede |
+| `Voldemortun`, `TomRiddle` | Geçer: aynı tam kelime değil |
+| `+442079460958` | Geçer: farklı yazılmış, kullandığınız her biçimi ekleyin |
+
+Günlük kelimeleri eklemeyin: adı "Elma" olan bir müşteri, elmadan söz eden her satırı durdurur.
+
 ## Neye bakar
 
 Commit'in eklediği satırlara, yeni ve adı değişen dosyaların adlarına, commit mesajına ve ikili dosyaların içindeki

@@ -33,6 +33,38 @@ sh ~/haze-privacy-hook/install.sh
 
 Settings, updating, removing and use with Husky: [installation guide](docs/INSTALL.md).
 
+## Denylist examples
+
+One value per line, in `~/.config/haze-privacy-hook/denylist.txt`:
+
+```text
+# People
+Voldemort
+Tom Riddle
+
+# A customer and its domain
+Borgin and Burkes
+borgin.example
+
+# A project nobody should hear about
+project-horcrux
+
+# Address and phone, as you usually write them
+13B Knockturn Alley
++44 20 7946 0958
+```
+
+With this list:
+
+| In your commit | Result |
+|---|---|
+| `VOLDEMORT`, `Voldemort's` | Stops: letter case and an ending after an apostrophe do not matter |
+| `tom@borgin.example` | Stops: the domain is in the list |
+| `Voldemorts`, `TomRiddle` | Passes: not the same whole word |
+| `+442079460958` | Passes: written differently, so add each form you use |
+
+Do not add everyday words: a customer called "Apple" would stop every line about apples.
+
 ## What it checks
 
 It reads the lines a commit adds, the names of new and renamed files, the commit message and the text inside binary
