@@ -4,6 +4,11 @@ Versions follow semantic versioning. The version is in `VERSION` and in the git 
 
 ## Unreleased
 
+## 0.1.3
+
+- A very long line, such as minified code or an embedded image, is scanned in seconds. Some of 1 MB or less took
+  about 20 seconds or more, mostly on a Mac. What the scan finds is unchanged.
+
 ## 0.1.2
 
 The scan is unchanged.
