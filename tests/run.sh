@@ -433,15 +433,32 @@ stage hunks.txt "1 x\\n2\\n3\\n4\\n5\\n$tailnet\\n"; try -m hunks
 stops 'diff settings: the line number is right with interHunkContext' 'hunks\.txt:6: Tailscale host name'
 git config --unset diff.interHunkContext
 
-# A 1 MB line with a keyword and many digit runs: the scan has to stay linear.
-{
+# Long lines, as in minified code or an embedded image. big <text>: the diff of a line that repeats it to 1 MB.
+big() {
     printf 'diff --git a/big.txt b/big.txt\nnew file mode 100644\n--- /dev/null\n+++ b/big.txt\n@@ -0,0 +1 @@\n+vkn '
-    awk 'BEGIN { s = "123 "; while (length(s) < 1048576) s = s s; print s }'
-} > "$root/big.diff"
-start=$(date +%s)
-out=$(sh "$pkg/hooks/pre-commit" --stdin < "$root/big.diff" 2>&1); code=$?
-took=$(($(date +%s) - start))
-if [ "$code" -eq 0 ] && [ "$took" -lt 15 ]; then ok "performance: a 1 MB line is scanned in seconds ($took s)"; else fail "performance: a 1 MB line ($took s)"; fi
+    text=$1 awk 'BEGIN { s = ENVIRON["text"]; while (length(s) < 1048576) s = s s; print s }'
+}
+# The scan has to stay linear, whatever the line is full of. "ali" is on the denylist, but not inside a word.
+printf 'ali\n' > "$root/short.txt"
+git config privacyhook.denylist "$root/short.txt"
+for text in '123 ' '123,' 'şığ ' 'Ab1dE/2gHi+7kLmN9pQ/rS' 'validate '; do
+    big "$text" > "$root/big.diff"
+    start=$(date +%s)
+    out=$(sh "$pkg/hooks/pre-commit" --stdin < "$root/big.diff" 2>&1); code=$?
+    took=$(($(date +%s) - start))
+    if [ "$code" -eq 0 ] && [ "$took" -lt 15 ]; then ok "performance: 1 MB of '$text' is scanned in seconds ($took s)"; else fail "performance: 1 MB of '$text' ($took s)"; fi
+done
+git config --unset privacyhook.denylist
+# The scan reads a long line in pieces of about 4096 bytes. One value on each line, at every place around the
+# first cut.
+{
+    printf 'diff --git a/cut.txt b/cut.txt\nnew file mode 100644\n--- /dev/null\n+++ b/cut.txt\n@@ -0,0 +1,80 @@\n'
+    value=$tailnet awk 'BEGIN {
+        for (i = 4040; i < 4120; i++) { s = sprintf("%" i "s", ""); gsub(/  /, "x ", s); print "+" s " " ENVIRON["value"] " " s }
+    }'
+} > "$root/cut.diff"
+run sh "$pkg/hooks/pre-commit" --stdin < "$root/cut.diff"
+is 'long line: a value at a cut is found' [ "$(printf '%s\n' "$out" | grep -c 'STOP cut\.txt:[0-9]*: Tailscale host name')" -eq 80 ]
 
 }
 

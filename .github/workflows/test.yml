@@ -13,7 +13,8 @@ jobs:
         include:
           - { os: ubuntu-latest, awk: mawk }
           - { os: ubuntu-latest, awk: gawk }
-          - { os: macos-latest, awk: system }
+          # An Intel Mac: jobs for the Apple silicon ones often wait until GitHub cancels them.
+          - { os: macos-26-intel, awk: system }
           - { os: windows-latest, awk: system }
     name: ${{ matrix.os }} (${{ matrix.awk }} awk)
     runs-on: ${{ matrix.os }}
