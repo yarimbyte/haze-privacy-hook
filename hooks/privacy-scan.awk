@@ -33,6 +33,21 @@ function fold(s) {
     gsub("Â", "a", s); gsub("â", "a", s)
     return tolower(s)
 }
+# The whole line folded, and in part[1..parts] the same text in pieces. Taking one value after another from a
+# long line, or replacing in it, takes quadratic time (in macOS' awk split() by a pattern too), so the rules
+# read the pieces. A piece ends after a character that no value they look for can hold, so none is cut in two:
+# also after a slash behind a letter or a plus sign, which embedded base64 is full of (behind a digit it can be
+# an address range).
+function fold_line(text,    n, i, k, f) {
+    n = length(text); parts = 0; f = ""
+    for (i = 1; i <= n; i += k) {
+        k = piece
+        while (i + k <= n && !match(substr(text, i + k, piece), /[^A-Za-z0-9._%+:@\/\200-\377-]|[A-Za-z+]\//)) k += piece
+        k = i + k <= n ? k + RSTART + RLENGTH - 1 : n - i + 1
+        part[++parts] = fold(substr(text, i, k)); f = f part[parts]
+    }
+    return f
+}
 # Characters in a UTF-8 string (continuation bytes not counted).
 function chars(s) { gsub(/[\200-\277]/, "", s); return length(s) }
 # The first character, whole, and the length.
@@ -45,14 +60,22 @@ function mask(s,    c, i) {
 function wordch(c) { return c != "" && (c ~ /[a-z0-9]/ || c ~ /[\200-\377]/) }
 # The entry occurs with a word boundary on each side where the entry itself starts or ends with a letter
 # or digit: entry "ali" hits "ali@", "Ali'nin" but not "valid", "alias", "çalı".
-function deny_hit(f, v,    off, p, vl, b, a) {
-    vl = length(v); off = 0
-    while ((p = index(substr(f, off + 1), v)) > 0) {
-        p += off
-        b = p > 1 ? substr(f, p - 1, 1) : ""
-        a = substr(f, p + vl, 1)
-        if ((!wordch(substr(v, 1, 1)) || !wordch(b)) && (!wordch(substr(v, vl, 1)) || !wordch(a))) return 1
-        off = p
+# Read in overlapping windows, because an entry can hold spaces and so lie across two pieces: a window has the
+# entries that start in its stretch of the text, and the character on each side of them.
+function deny_hit(f, v,    n, i, w, off, p, vl, b, a) {
+    if (!index(f, v)) return 0
+    vl = length(v); n = length(f)
+    for (i = 1; i <= n; i += piece) {
+        w = (i > 1 ? substr(f, i - 1, 1) : " ") substr(f, i, piece + vl)
+        off = 1
+        while ((p = index(substr(w, off + 1), v)) > 0) {
+            p += off
+            if (p > piece + 1) break
+            b = substr(w, p - 1, 1)
+            a = substr(w, p + vl, 1)
+            if ((!wordch(substr(v, 1, 1)) || !wordch(b)) && (!wordch(substr(v, vl, 1)) || !wordch(a))) return 1
+            off = p
+        }
     }
     return 0
 }
@@ -151,26 +174,26 @@ function finding(kind, what) {
         print "privacy: warning " where ": " what
     }
 }
-# The rules that stop a commit, on folded text. once != "" (binary content): each finding is reported
-# once per file, with once appended (keys in seen[], cleared by the caller), and only with denylist
-# entries of 5 or more characters (a shorter one turns up in random bytes too often).
-function stop_rules(f, once,    s, i, h, d, nn, parts) {
+# The rules that stop a commit, on the line fold_line() read last (f). once != "" (binary content): each
+# finding is reported once per file, with once appended (keys in seen[], cleared by the caller), and only with
+# denylist entries of 5 or more characters (a shorter one turns up in random bytes too often).
+function stop_rules(f, once,    s, i, k, h, d, nn, runs, numbers) {
     for (i = 1; i <= nd; i++) {
         if (once != "" && denyc[i] < 5) continue
         if (deny_hit(f, deny[i])) report(once, "d" i, "denylist line " denyln[i] ": " mask(deny[i]))
     }
-    s = f
-    while (match(s, /[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net/)) {
-        h = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH)
-        if (s ~ /^[a-z0-9-]/) continue
-        if (h == "example.ts.net" || substr(h, length(h) - 14) == ".example.ts.net") continue
-        report(once, "", "Tailscale host name: " substr(h, 1, 1) "***.ts.net")
-    }
-    if (f ~ /vkn|tckn|vergi|kimlik|tax[ _-]?id|(^|[^a-z])tin([^a-z]|$)|(^|[^a-z])t\.?c\.?[ _-]*(no|kimlik)/) {
-        # One split() pass: cutting the rest of the line off after every digit run is quadratic.
-        nn = split(f, parts, /[^0-9]+/)
+    numbers = f ~ /vkn|tckn|vergi|kimlik|tax[ _-]?id|(^|[^a-z])tin([^a-z]|$)|(^|[^a-z])t\.?c\.?[ _-]*(no|kimlik)/
+    for (k = 1; k <= parts; k++) {
+        s = part[k]
+        while (match(s, /[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net/)) {
+            h = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH)
+            if (s ~ /^[a-z0-9-]/) continue
+            if (h == "example.ts.net" || substr(h, length(h) - 14) == ".example.ts.net") continue
+            report(once, "", "Tailscale host name: " substr(h, 1, 1) "***.ts.net")
+        }
+        nn = numbers ? split(part[k], runs, /[^0-9]+/) : 0
         for (i = 1; i <= nn; i++) {
-            d = parts[i]
+            d = runs[i]
             if (length(d) == 10 && d !~ /^[1-9]00000000[0-9]$/ && vkn_ok(d)) report(once, "", "VKN with a valid check digit: " substr(d, 1, 2) "********")
             if (length(d) == 11 && d !~ /^[1-9]0000000[0-9][0-9][0-9]$/ && tckn_ok(d)) report(once, "", "TCKN with valid check digits: " substr(d, 1, 2) "*********")
         }
@@ -183,13 +206,17 @@ function report(once, key, what) {
     if (key in seen) return
     seen[key] = 1; finding("stop", what " " once)
 }
-# Every rule on one line of text: first what stops, then what only warns. Each loop cuts off what it has read,
-# so a second value on the same line is found too.
-function check(text,    f, s, h, before, ip, o, kind, m) {
-    f = fold(text)
+# Every rule on one line of text: first what stops, then what only warns.
+function check(text,    f, k) {
+    f = fold_line(text)
     # The way out for a line that has to stay as it is.
     if (index(f, "privacy-allow")) return
     stop_rules(f, "")
+    for (k = 1; k <= parts; k++) warn_rules(part[k])
+}
+# What only warns, on one piece of a line. Each loop cuts off what it has read, so a second value on the same
+# line is found too.
+function warn_rules(f,    s, h, before, ip, o, kind, m) {
     s = f
     while (match(s, /[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z][a-z]+/)) {
         h = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH)
@@ -223,7 +250,7 @@ function scan_blob(hash,    cmd, line, k) {
     split("", seen)
     for (k = 1; k <= 2; k++) {
         cmd = "git cat-file blob " hash " | " (k == 2 ? "tr -d '\\000' | " : "") "tr '\\000-\\010\\012-\\037\\177' '[\\n*]'"
-        while ((cmd | getline line) > 0) stop_rules(fold(line), "(binary content)")
+        while ((cmd | getline line) > 0) stop_rules(fold_line(line), "(binary content)")
         if (close(cmd) != 0) finding("stop", "could not read the staged binary content")
     }
 }
@@ -251,7 +278,7 @@ BEGIN {
         encerr = 1
         exit 1
     }
-    netsize = 0
+    piece = 4096; netsize = 0
     if (ENVIRON["PRIVACY_TEST_NET"] != "" && !read_net(ENVIRON["PRIVACY_TEST_NET"])) {
         print "privacy: STOP: privacyhook.testNetwork is not an IPv4 range such as 192.0.2.0/24."
         encerr = 1
