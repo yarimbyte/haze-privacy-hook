@@ -96,3 +96,5 @@ keys, so use a secret scanner next to it. The full list is in [SECURITY.md](SECU
 ## License
 
 [Apache License 2.0](LICENSE)
+
+More projects and videos: [yarimbyte](https://github.com/yarimbyte) · [YouTube](https://www.youtube.com/@yarimbyte) · [Instagram](https://www.instagram.com/yarimbyte)

@@ -94,3 +94,5 @@ tarayıcısı kullanın. Tam liste [SECURITY.md](../SECURITY.md) dosyasındadır
 ## Lisans
 
 [Apache License 2.0](../LICENSE)
+
+Diğer projeler ve videolar: [yarimbyte](https://github.com/yarimbyte) · [YouTube](https://www.youtube.com/@yarimbyte) · [Instagram](https://www.instagram.com/yarimbyte)
