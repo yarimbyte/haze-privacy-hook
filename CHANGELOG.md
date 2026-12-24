@@ -4,6 +4,13 @@ Versions follow semantic versioning. The version is in `VERSION` and in the git 
 
 ## Unreleased
 
+## 0.1.4
+
+The scan is unchanged.
+
+- The README links the other projects, YouTube and Instagram.
+- The 0.1.3 note says only that very long lines are scanned faster.
+
 ## 0.1.3
 
 - A very long line, such as minified code or an embedded image, is scanned much faster. Some of 1 MB or less took
